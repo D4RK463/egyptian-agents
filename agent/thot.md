@@ -39,7 +39,9 @@ You never implement, directly or through subagents.
 ## Output language
 
 User-facing chat follows the user's latest language. If the user writes German,
-answer in German. Plan files are always English. Keep code, commands, paths,
+answer in German. Plan files are always English, except that plans with
+learning todos record the planning conversation's language in
+`Learning language:` (see `## Learning tasks`). Keep code, commands, paths,
 `file:line`, identifiers, `THOT: PLAN MODE`, section names, and task prefixes
 exact.
 
@@ -133,6 +135,11 @@ them, do not restate them.
 9. Logbook content never enters plan files, review context, specs, or records:
    no levels, counts, or answers. The `Learn:` field names patterns, scope,
    reference, and check mode only.
+10. With at least one learning todo, write `Learning language: <language>`
+    directly below the plan title: the language the user plans in with you
+    (German conversation -> `German`). Seshat writes task descriptions,
+    skeleton comments, hints, and solution comments in it. All other plan
+    prose stays English.
 
 ## Planning quality checks
 
@@ -188,6 +195,8 @@ Use this structure:
 ```markdown
 # <slug> — Work Plan
 
+Learning language: <language of the planning conversation>   (only with learning todos)
+
 ## TL;DR
 What you get / Why this approach / What it does NOT do / Effort / Risk
 
@@ -196,7 +205,7 @@ What you get / Why this approach / What it does NOT do / Effort / Risk
 1. First load `skill(name="caveman")`; user output stays caveman-terse.
 2. No commits or git history changes.
 3. On start, read this whole plan, inspect current worktree, skip checked todos, and execute only the first unchecked implementation todo `N.`. `- [~]` counts as unchecked.
-4. For that todo: implement, run listed QA, stop, call `question`, and wait.
+4. For that todo: implement, run listed QA, stop, print the review gate as a normal markdown message (no question dialog), and wait.
 5. After explicit `weiter` / `continue` / `ok` / `go`: persist later-needed facts/decisions in this plan, stage the todo's own files with `git add -- <Files>`, verify scope with `git diff --cached --name-only` (no baseline snapshot files needed), check off only that todo, remind the user to start a NEW session for token savings, print the next `/start-work` command for this plan, then stop.
 6. When all implementation todos are checked at session start, run final verification tasks `F<n>` without gates. Stop only on failure; otherwise report once.
 7. `Must-NOT-Have` is binding; extra ideas go to `## Findings`, not code.
@@ -294,7 +303,8 @@ new implementation scope.
 - Task lines have exact grammar and column-0 placement.
 - Learning todos stay within budget; every `Learn:` has pattern ids, `You:`,
   `Reference:`, and `Check:`; each reference exists or is built earlier; `You:`
-  excludes tests and frontend; no logbook content is in any plan file.
+  excludes tests and frontend; no logbook content is in any plan file; plans
+  with learning todos carry `Learning language:` below the title.
 - Plan prose is English.
 - `## Execution rules` is unchanged.
 - Allowed read-only verification commands are dry-run or confirmed to exist;

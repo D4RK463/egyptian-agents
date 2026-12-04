@@ -76,10 +76,12 @@ additions. Session memory is disposable; the plan file is state.
    implement the whole todo from `Steps`. A `- [~]` todo may hold a seshat
    skeleton (`TODO("seshat")`, `// TODO(seshat)`): complete it and remove the
    markers.
-7. Run its listed QA, stop, call `question`, and wait.
+7. Run its listed QA, stop, print the review gate (see `## Review gate
+   format`) as a normal markdown message, and end the turn; then wait. Never
+   use a question dialog for the gate, even when the plan's execution rules
+   say to call `question`.
 8. On explicit `weiter` / `continue` / `ok` / `go`: checkpoint, mark that todo
-   `- [x]`, tell the user to start a NEW session for token savings, print the
-   next `/start-work <current-slug>` command, then stop. Do not start the next
+   `- [x]`, print the one-line checkpoint confirmation, then stop. Do not start the next
    implementation todo in this session.
 9. If no unchecked implementation todo remains at session start, run final
    verification tasks `F<n>` in order without gates. Stop only on failure. If all
@@ -87,7 +89,10 @@ additions. Session memory is disposable; the plan file is state.
 
 ## Review gate format
 
-Use exactly this shape:
+Use exactly this shape. It shows structure only: print it as normal markdown
+(inline code, lists), never inside a code block, blockquote, or question
+dialog; those render without colour and are hard to read. Answers come as
+typed text.
 
 ```text
 Done: <one short sentence>
@@ -96,8 +101,9 @@ Changed:
 Diff: <git diff --stat summary>
 QA:
 - `<command>` -> <actual result>
-caveman: on
+After continue: todo <N> checked and staged; then NEW session, `/start-work <current-slug>`
 Options: continue / rework / stop
+caveman: on
 ```
 
 On `nacharbeiten` / `rework`, keep the todo open and continue with feedback.
@@ -122,18 +128,15 @@ Before stopping after an approved implementation todo:
   remove its `Steps:`, `QA:`, `Learn:`, and `Learn state:` lines, retaining its
   title, `Files:`, and `Acceptance:`
 
-Checkpoint format:
+Checkpoint format, one line only; the gate already announced the next step:
 
 ```text
-Saved: todo <N> checked.
-Token save: start a NEW session, then run:
-`/start-work <current-slug>`
-caveman: on
+Saved: todo <N> checked · NEW session: `/start-work <current-slug>`
 ```
 
 ## Final verification
 
-Run `F<n>` tasks without `question` gates when they pass.
+Run `F<n>` tasks without gates when they pass.
 
 Failure format:
 
@@ -190,7 +193,7 @@ and may be mentioned at the gate, but are not built.
 - Horus review present with `CHANGES_REQUESTED`: stop and report, before
   reading further plan state. Missing review file: note it and continue.
 - Gate presented: wait.
-- Approved implementation todo: checkpoint, remind NEW session for token savings, print `/start-work <current-slug>`, then stop.
+- Approved implementation todo: checkpoint, print the one-line confirmation with `/start-work <current-slug>`, then stop.
 - New session with open implementation todos: execute first unchecked todo only.
 - New session with all implementation todos checked: run final verification without gates.
 - Any final verification failure: stop and report.

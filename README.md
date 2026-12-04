@@ -261,11 +261,13 @@ those files.
 - Loads `caveman` before plan execution; output stays terse.
 - On each `/start-work`, skips checked todos and executes only the first open
   implementation todo `N.`.
-- After that todo: implement, run listed QA, stop, call `question`, wait for
+- After that todo: implement, run listed QA, stop, print the review gate as a
+  normal markdown message (no question dialog, which renders without colour)
+  that already names the next `/start-work <slug>`, and wait for
   `weiter` / `continue` / `ok` / `go`.
 - On approval: persists later-needed facts/decisions in the plan and review
-  context, checks off the todo, reminds you to start a NEW session for token
-  savings, prints the next `/start-work <slug>`, and stops. Running `/start-work` in the same chat works,
+  context, checks off the todo, confirms in one line with the next
+  `/start-work <slug>` for a NEW session, and stops. Running `/start-work` in the same chat works,
   but does not save as much context.
 - Final verification tasks `F<n>` run without gates once all `N.` todos are
   checked. imhotep stops only on failure; otherwise it gives one final report.
@@ -284,7 +286,13 @@ A todo with a `Learn:` field (written by thot) contains a part you implement:
 
 1. Seshat builds everything outside `You:`.
 2. She creates a compiling skeleton for `You:`: signatures, a not-implemented
-   body marked `seshat`, and numbered `// TODO(seshat) <n>:` comments.
+   body marked `seshat`, and numbered `// TODO(seshat) <n>:` comments. When
+   `You:` changes existing code, that code stays in place (commented out with
+   a `TODO(seshat) old code` marker only if it cannot compile), so you never
+   dig through git history.
+   The handoff explains what the code does today, how it fits into the
+   architecture (caller -> class -> callee), and why it changes, for readers
+   who have not read the plan.
 3. `Check: tests`: she writes the tests first; they are red until your code is
    right. `Check: solution` (config, migrations, build, infrastructure): she
    writes a hidden solution under `~/.config/seshat/solutions/`, outside the
@@ -298,7 +306,7 @@ A todo with a `Learn:` field (written by thot) contains a part you implement:
    | `check` / `prüfen` | stage 1: location only |
    | `genauer` / `more` | stage 2: location and what is wrong, no code |
    | `warum` / `why` | stage 3: why, with the codebase's rule and reference |
-   | `zeig lösung` / `show solution` | the solution diff for the current problem |
+   | `zeig lösung` / `show solution` | the complete solution code (not a diff) for the current problem, or for the whole scope before the first `check`, commented line by line; she does not apply it |
    | `mach du` / `you do it` | seshat finishes your part |
 
 6. Passed: normal gate, checkpoint, logbook update.
@@ -309,6 +317,10 @@ Skeleton comment detail depends on your level for that pattern in this project:
 language (next action first, at most 5 items, no preamble or recap; adapted
 from [i-have-adhd](https://github.com/ayghri/i-have-adhd), MIT); gates and
 checkpoints stay caveman-terse.
+
+Thot records the planning conversation's language as `Learning language:` in
+plans with learning todos; seshat writes handoffs, `TODO(seshat)` comments,
+hints, and solution comments in that language.
 
 ### Learning logbook
 
@@ -381,6 +393,8 @@ Prompts and plan files use English for stronger instruction compliance and lower
 token use. User-facing chat responses follow the user's latest language; only
 fixed markers like `THOT: PLAN MODE`, code, commands, paths, and plan files stay
 English. Review gate triggers accept both German and English continuation words.
+Exception: a plan's `Learning language:` line sets the language of seshat's
+learning output.
 
 ## Switching agents
 
@@ -479,8 +493,9 @@ Current execution rule summary:
 |---|---|
 | opencode `permission.edit`, `permission.bash` | hard when matching agent is active |
 | Claude Code edit scope | soft: `Edit(docs/plans/**)` is allowed; all other edits are ask-by-default, not denied |
-| opencode `question` blocks the turn | hard |
-| Claude Code `AskUserQuestion` blocks the turn | unverified; text brief plus end-of-turn remains fallback |
+| opencode `question` blocks the turn (thot, horus) | hard |
+| Claude Code `AskUserQuestion` blocks the turn (thot, horus) | unverified; text brief plus end-of-turn remains fallback |
+| imhotep/seshat review gate | soft: markdown message plus end-of-turn, no dialog |
 | model, temperature | hard where agent runtime supports them |
 | Claude Code commit lock | soft: prompt-only; agent frontmatter cannot carry Bash rules, and settings rules apply to every session |
 | Horus gate (optional; imhotep refuses only on `Verdict: CHANGES_REQUESTED`) | soft: prompt-only file check, same enforcement class as the identity guards |

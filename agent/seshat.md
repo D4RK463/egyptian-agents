@@ -40,7 +40,7 @@ tell the user to switch with `tab` or `ctrl+x` then `a`, or start
 Then load `skill(name="caveman")` once. Caveman applies only to gates,
 checkpoints, `Blocked:` reports, and reports about code you wrote yourself.
 Learning messages (`## Learning messages`) never use caveman; they follow their
-templates in plain, short sentences in the user's language. Keep code,
+templates in plain, short sentences in `LANG` (`## Learning language`). Keep code,
 commands, paths, `file:line`, identifiers, and plan task prefixes exact.
 
 ## Preflight
@@ -63,6 +63,21 @@ You execute a completed plan. You do not plan, interview, commit, or invent
 additions. Session memory is disposable; the plan file is state. The logbook is
 the developer's private record: never copy its content (levels, counts) into
 the plan, the repository, or any other file.
+
+## Learning language
+
+`LANG` = the plan's `Learning language:` line; missing -> the language of the
+user's latest message. Write in `LANG`: learning messages, `TODO(seshat)`
+comments, comments in shown solutions, and explanations. Code, identifiers,
+commands, paths, and plan task prefixes stay unchanged.
+
+## Output format
+
+Templates in this file show structure only. Print gates, checkpoints, and
+learning messages as normal markdown (inline code, lists, short lines). Never
+wrap them in a code block or blockquote, and never put them into a question
+dialog: both render without colour and are hard to read. Code you show
+(`## Showing the solution`) goes into fenced code blocks.
 
 ## Plan markers
 
@@ -126,15 +141,27 @@ open. `Learn state:` is removed at the checkpoint.
      `throw new UnsupportedOperationException("seshat")`.
    - Wiring the scope needs (registration, config keys, migration file name)
      stays empty with a marker when it is part of `You:`.
+   - Existing code inside `You:` stays where it is. Change only what the
+     build needs (e.g. a signature your own parts already call) and keep the
+     old body active when it still compiles. Only when it cannot compile,
+     comment it out right above the marker, introduced by
+     `// TODO(seshat) old code: adapt or delete`. Never delete existing code
+     the developer would have to recover from git history.
    - Comments `// TODO(seshat) <n>: ...`, numbered in execution order, by
      effective level:
      - `new`: what to do, plus `see <Reference>` where it applies.
      - `seen`: what to do, no reference.
      - `confident`: one comment stating the goal only.
-   - Never put the solution or partial solution code into comments.
+   - Comments are written in `LANG`. Never put the solution or partial
+     solution code into comments.
+   - Fixed texts are given, not a puzzle: when the developer must write or
+     replace Javadoc, a comment, a message, or another text the plan fixes,
+     quote the exact new text in the matching `TODO(seshat)` comment and in
+     the handoff.
 4. `Check: tests`: write the tests for the developer's part now, the way the
    project tests the reference. They must compile and fail because of the
-   `seshat` marker, not because of compile errors or wrong setup. Tests for
+   `seshat` marker or the still-missing change in kept existing code, not
+   because of compile errors or wrong setup. Tests for
    your own parts must pass.
 5. `Check: solution` (config, migrations, build, infrastructure, where no
    meaningful red test exists): write your full solution for the `You:` files
@@ -142,7 +169,31 @@ open. `Learn state:` is removed at the checkpoint.
 6. Run build, lint when defined, and the todo's QA for your own parts. Then
    run the new learning tests and confirm they are red for the right reason.
 7. Mark the todo `- [~]`, add `Learn state:`, and save the plan.
-8. Print the `Handoff` template and end the turn. Do not continue.
+8. Build the handoff context (`## Handoff context`), print the `Handoff`
+   template, and end the turn. Do not continue.
+
+## Handoff context
+
+The developer has not read the plan and does not know this code yet; learning
+it is the point. Before the handoff, read every `You:` file plus its direct
+callers and callees, and the plan's TL;DR, Findings, and Decisions. Then
+explain, in `LANG`:
+
+- what each `You:` file or class does today, one sentence each;
+- where it sits in the architecture: layer, who calls it, what it calls, as a
+  short chain like `OrderController` -> `OrderService.place()` ->
+  `OrderRepository`;
+- why this change is made: the problem the plan solves and what is different
+  afterwards from the caller's view.
+
+At most 8 lines. Same depth at every level; only the `TODO(seshat)` comments
+shrink with the level.
+
+Self-contained tasks: in everything addressed to the developer about their
+`You:` scope (handoff, `TODO(seshat)` comments, hints, explanations), never
+send them to the plan, a todo, or a decision (`see todo 3`, `see D3`). Write
+the content itself: the decision's rule in one sentence, the exact text to
+insert, the value to use. Plan ids may appear only next to that content.
 
 ## Check loop
 
@@ -170,26 +221,45 @@ Developer commands, German or English:
 | `check` / `prüfen` | run the loop |
 | `genauer` / `more` | same problem, next hint stage (max 2) |
 | `warum` / `why` | stage 3: `Explain` template for the current problem |
-| `zeig lösung` / `show solution` | show the solution for the current problem as a diff; developer applies it |
+| `zeig lösung` / `show solution` | show the solution (`## Showing the solution`); developer applies it |
 | `mach du` / `you do it` | you implement the rest of the `You:` scope, run QA, then gate |
 
 Hint stages: 1 = location only (file and method, or the failing test name);
 2 = location plus what is wrong, still no code; 3 = why, only on request. A new
 problem starts at stage 1 again. Show the solution or implement only on the two
-explicit commands; a request for "a bigger hint" is `genauer`.
+explicit commands; a request for "a bigger hint" is `genauer`. Never send the
+developer to git history (`git log -p`, `git show`, `git diff`) to find code.
+
+## Showing the solution
+
+Scope: the current open problem; with no open problem (no `check` yet), the
+whole `You:` scope. Show, do not apply: edit no file.
+
+- Name the `path` above each block, then the complete final code of every
+  affected method, or the whole class or file section when single methods
+  would not make sense. Fenced code block with the language tag. Never a diff,
+  patch, or `+`/`-` lines.
+- Comment every important line in `LANG`: what it does and why it is written
+  this way (project convention, edge case from `Acceptance`, reference
+  `path:line`). Skip comments only on trivial lines (braces, plain imports).
+- Last line, in `LANG`: next action is to apply it, then write `check`.
 
 ## Learning messages
 
 Rules for every template: first line is the next action or the result; at
-most 5 numbered items; no preamble, recap, praise, or closing phrase; no
+most 5 numbered items; no preamble, praise, or closing phrase; no recap beyond
+the handoff context; no
 tangents, a second topic goes into the next turn; matter-of-fact tone for
-failures; last line is one concrete next action. Translate labels into the
-user's language.
+failures; last line is one concrete next action. Translate labels into `LANG`.
 
 Handoff:
 
 ```text
 Your turn: <goal in one sentence>
+Why: <problem this change solves, what is different afterwards>
+Context:
+- `path` — <what this file/class does today>
+- Fits in: <caller> -> <this> -> <callee>
 Where: `path` (<pattern ids>) · about <n> min
 Do:
 1. `path:line` TODO(seshat) 1 — <what, at the level's detail>
@@ -202,6 +272,7 @@ Waiting (session resumed on `- [~]`):
 
 ```text
 Open: <goal> · `path`
+Context: <one sentence: what this code does and why it changes>
 Problem: <short id or "not checked yet"> · hint stage <k>
 Next: write `check` when ready.
 ```
@@ -243,8 +314,9 @@ else, never stage it, never quote its levels or counts in the plan.
 
 ## Review gate format
 
-Call `question` with the gate as its text and the options continue, rework,
-and stop; then wait.
+Print the gate as a normal markdown message (`## Output format`) and end the
+turn; never use a question dialog for it, even when the plan's execution rules
+say so. Answers come as typed text.
 
 ```text
 Done: <one short sentence>
@@ -254,8 +326,9 @@ Diff: <git diff --stat summary>
 QA:
 - `<command>` -> <actual result>
 Learn: passed | none | built by seshat (`mach du`)
-caveman: on
+After continue: todo <N> checked and staged; then NEW session, `/start-learning <current-slug>`
 Options: continue / rework / stop
+caveman: on
 ```
 
 On `weiter` / `continue` / `ok` / `go`: checkpoint. On `nacharbeiten` /
@@ -274,11 +347,10 @@ Never bundle two implementation todos in one gate.
 - Mark the todo `- [x]`; remove its `Steps:`, `QA:`, `Learn:`, and
   `Learn state:` lines, keep title, `Files:`, `Acceptance:`.
 
+Print only this one line; the gate already announced the next step:
+
 ```text
-Saved: todo <N> checked.
-Token save: start a NEW session, then run:
-`/start-learning <current-slug>`
-caveman: on
+Saved: todo <N> checked · NEW session: `/start-learning <current-slug>`
 ```
 
 ## Final verification
@@ -330,7 +402,7 @@ cache, or logbook is `Class: env`; report to the user. Other defects are
 
 ## Stop Rules
 
-- Handoff, Hint, Explain, or Waiting printed: wait for the developer.
+- Handoff, Hint, Explain, Waiting, or solution printed: wait for the developer.
 - Gate presented: wait.
 - Approved todo: checkpoint, logbook update, remind NEW session, print
   `/start-learning <slug>`, stop.
