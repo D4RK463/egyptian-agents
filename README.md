@@ -290,9 +290,11 @@ A todo with a `Learn:` field (written by thot) contains a part you implement:
    `You:` changes existing code, that code stays in place (commented out with
    a `TODO(seshat) old code` marker only if it cannot compile), so you never
    dig through git history.
-   The handoff explains what the code does today, how it fits into the
-   architecture (caller -> class -> callee), and why it changes, for readers
-   who have not read the plan.
+   The handoff explains what the code does today and why it changes, plus an
+   architecture block on every learning todo: the full flow from entry point
+   to exit with your part marked, the layer's job in this application, and the
+   architectural rule the task touches, each with `file:line` evidence. After
+   passing, the gate names what your code now does in the architecture.
 3. `Check: tests`: she writes the tests first; they are red until your code is
    right. `Check: solution` (config, migrations, build, infrastructure): she
    writes a hidden solution under `~/.config/seshat/solutions/`, outside the
@@ -309,11 +311,30 @@ A todo with a `Learn:` field (written by thot) contains a part you implement:
    | `zeig lösung` / `show solution` | the complete solution code (not a diff) for the current problem, or for the whole scope before the first `check`, commented line by line; she does not apply it |
    | `mach du` / `you do it` | seshat finishes your part |
 
+   | `architektur` / `architecture` | wider picture of the touched modules: components, layers, request flow, any time |
+   | `java <path:line>` / `wie in java <path:line>` | that Kotlin line or block explained as Java 8, any time |
+
+   Before judging, seshat fixes mechanics herself (imports, ktlint/format,
+   non-behavioural lint findings) and names them in one line; they are never a
+   problem. Java-style but correct Kotlin passes; idiom differences become at
+   most one optional `Tip:` at the gate.
+   | `pause` / `später` | stop for today; resume later with `/start-learning <slug>` |
+
+   Every learning task fits a time box: `Time box:` in the logbook's
+   `## Developer profile`, default 30 minutes. Thot sizes `You:` to it and
+   writes `Time: ~<n> min` into `Learn:`; horus flags implausible estimates;
+   seshat narrows an oversized `You:` to its core and builds the rest herself.
 6. Passed: normal gate, checkpoint, logbook update.
 
 Skeleton comment detail depends on your level for that pattern in this project:
 `new` = what to do plus a reference `file:line`; `seen` = what to do only;
-`confident` = the goal only. Learning messages use fixed templates in plain
+`confident` = the goal only. `new` and `seen` comments carry a short example
+of the needed construct or API call on different names. Every type you must
+use is named fully qualified with its constructor or factory method; thot
+writes learning-todo steps the same way. The logbook's `## Developer profile`
+(e.g. `Background: Java 6-8`) turns on the Java bridge: Kotlin idioms get a
+Java 8 reading, examples and solutions are written explicitly (one step per
+line, no nested scope functions). Learning messages use fixed templates in plain
 language (next action first, at most 5 items, no preamble or recap; adapted
 from [i-have-adhd](https://github.com/ayghri/i-have-adhd), MIT); gates and
 checkpoints stay caveman-terse.

@@ -103,7 +103,10 @@ executes afterwards, and only once you approve.
      as `You:`; `You:` excludes tests and frontend; `You:` does not depend on
      code the same todo builds after it; `Check: tests` is only used where a
      test can be red before and green after the developer's work; `Steps`
-     still cover the full implementation; the count stays within
+     still cover the full implementation; `Time:` is present, at most 30
+     minutes unless a `D<n>` records another box, and plausible for the
+     `You:` scope (several classes or many edge cases in one `You:` is a
+     finding); the count stays within
      `max(1, ceil(implementation todos / 4))` unless a `D<n>` records the
      user's override. Any plan file mentioning the developer's levels, counts,
      or known patterns is a finding. You never read the developer's logbook.

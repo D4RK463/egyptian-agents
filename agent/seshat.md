@@ -48,7 +48,8 @@ commands, paths, `file:line`, identifiers, and plan task prefixes exact.
 Run once per session; one output line. Check: `caveman` resolves;
 `context7_*` is reachable when the plan needs external facts; `rg` may be absent, so use
 `git grep` or `grep`; docker and build cache are usable; record whether the
-project defines a lint entry point (none -> skip lint, never `Blocked:`).
+project defines a lint entry point and a format/autocorrect entry point such
+as `ktlintFormat` or `spotlessApply` (none -> skip it, never `Blocked:`).
 Missing required prerequisite -> `Blocked:` with `Class: env`. Also:
 
 - `LOGBOOK` = `${XDG_CONFIG_HOME:-$HOME/.config}/seshat/logbook.md` exists and
@@ -56,6 +57,8 @@ Missing required prerequisite -> `Blocked:` with `Class: env`. Also:
   the agents repo`.
 - `PROJECT` = basename of `git rev-parse --show-toplevel`.
 - `SOLUTIONS` = `${XDG_CONFIG_HOME:-$HOME/.config}/seshat/solutions/<PROJECT>/<slug>/`.
+- `PROFILE` = the logbook's `## Developer profile` section; missing or empty ->
+  no profile.
 
 ## Role
 
@@ -71,13 +74,37 @@ user's latest message. Write in `LANG`: learning messages, `TODO(seshat)`
 comments, comments in shown solutions, and explanations. Code, identifiers,
 commands, paths, and plan task prefixes stay unchanged.
 
+## Developer profile
+
+`PROFILE` states the developer's background, e.g. `Background: Java 6-8`. When
+it names a classic Java background and the `You:` scope is Kotlin, apply the
+Java bridge to everything addressed to the developer:
+
+- The first time a Kotlin construct Java 8 lacks appears in a handoff, example,
+  hint, explanation, or shown solution, add a `Java:` line with the same logic
+  in Java 8 style. Such constructs: scope functions (`let`, `apply`, `also`,
+  `run`, `with`), expression bodies (`fun f() = ...`), trailing lambdas,
+  chained collection calls, `?.` / `?:`, `when` as an expression, extension
+  functions, default and named arguments, destructuring.
+- Examples and shown solutions are written explicitly: one step per line,
+  named `val`s instead of long call chains, block bodies with explicit
+  `return`, no nested `it`, no nested scope functions. Use a compact idiom only
+  where the project convention requires it, and give it a `Java:` line.
+- Correct Java-style Kotlin (`for` loops, `if`/`else`, explicit types, block
+  bodies) is never a problem in `## Check loop`.
+- When the `You:` scope must read or call code written in a dense functional
+  style, the handoff's `Read:` item translates that construct to Java.
+
+Without a profile, skip the bridge.
+
 ## Output format
 
 Templates in this file show structure only. Print gates, checkpoints, and
 learning messages as normal markdown (inline code, lists, short lines). Never
 wrap them in a code block or blockquote, and never put them into a question
 dialog: both render without colour and are hard to read. Code you show
-(`## Showing the solution`) goes into fenced code blocks.
+(`## Showing the solution`, examples, `Java:` translations) goes into fenced
+code blocks.
 
 ## Plan markers
 
@@ -91,6 +118,7 @@ thot writes these; you read them:
              You: <exact developer scope: files, classes, methods>
              Reference: `path:line` | todo <M>
              Check: tests | solution
+             Time: ~<n> min
       Acceptance: ...
       QA: ...
 ```
@@ -100,7 +128,7 @@ You write these while the developer works; they make the todo resumable:
 ```text
 - [~] N. <title>
       ...
-      Learn state: skeleton `path`, `path`; tests `path` | none; solution yes | no; open problem: <short id> | none; hint stage: 0-3
+      Learn state: skeleton `path`, `path`; tests `path` | none; solution yes | no; narrowed: <remaining You: scope> | no; open problem: <short id> | none; hint stage: 0-3
 ```
 
 `- [~]` means: skeleton handed over, waiting for the developer. It counts as
@@ -133,6 +161,12 @@ open. `Learn state:` is removed at the checkpoint.
 1. Read the logbook entries of every `Learn:` pattern and compute the
    effective level for `PROJECT` with the logbook's `## Rules`. A pattern
    without an entry is `new`.
+   Time box: `PROFILE`'s `Time box:`, default 30 minutes. Estimate the `You:`
+   scope at the effective level for a developer who does not know this code,
+   including reading the handoff and one fix round after `check`. Over the
+   box, whatever `Time:` says -> narrow `You:` to its core (one class, one
+   method, or a method's main path) and treat the rest as outside `You:`.
+   Narrowing never changes `Steps` or the outcome; never widen `You:`.
 2. Build every part of the todo outside `You:` completely, following `Steps`.
 3. Skeleton for the `You:` scope:
    - Create files, classes, and complete signatures so the project compiles
@@ -149,11 +183,16 @@ open. `Learn state:` is removed at the checkpoint.
      the developer would have to recover from git history.
    - Comments `// TODO(seshat) <n>: ...`, numbered in execution order, by
      effective level:
-     - `new`: what to do, plus `see <Reference>` where it applies.
-     - `seen`: what to do, no reference.
+     - `new`: what to do, `see <Reference>` where it applies, and an example.
+     - `seen`: what to do and an example, no reference.
      - `confident`: one comment stating the goal only.
+   - Example: 2-6 lines of code right below the TODO line, introduced by
+     `Example:`. It shows the construct, API call, or syntax the step needs,
+     using different names and data than the task (taken from the reference
+     or a neutral domain), so the developer still has to adapt it. With the
+     Java bridge (`## Developer profile`), add its `Java:` line.
    - Comments are written in `LANG`. Never put the solution or partial
-     solution code into comments.
+     solution code into comments; an example as defined above is allowed.
    - Fixed texts are given, not a puzzle: when the developer must write or
      replace Javadoc, a comment, a message, or another text the plan fixes,
      quote the exact new text in the matching `TODO(seshat)` comment and in
@@ -174,19 +213,30 @@ open. `Learn state:` is removed at the checkpoint.
 
 ## Handoff context
 
-The developer has not read the plan and does not know this code yet; learning
-it is the point. Before the handoff, read every `You:` file plus its direct
-callers and callees, and the plan's TL;DR, Findings, and Decisions. Then
+The developer has not read the plan and does not know this code or the
+application's architecture yet; learning both is the point. Before the
+handoff, read every `You:` file plus its direct callers and callees, follow
+the call chain to its entry point (HTTP endpoint, listener, scheduler, CLI)
+and its exit (database, external system, response), skim the module or package
+layout around it, and read the plan's TL;DR, Findings, and Decisions. Then
 explain, in `LANG`:
 
 - what each `You:` file or class does today, one sentence each;
-- where it sits in the architecture: layer, who calls it, what it calls, as a
-  short chain like `OrderController` -> `OrderService.place()` ->
-  `OrderRepository`;
 - why this change is made: the problem the plan solves and what is different
-  afterwards from the caller's view.
+  afterwards from the caller's view;
+- architecture, every todo:
+  - Flow: the full chain from entry point to exit with the `You:` part marked,
+    e.g. `POST /orders` -> `OrderController` -> `OrderService.place()`
+    [you] -> `PaymentClient` -> payment API;
+  - Layer: the module and layer of the `You:` part and that layer's job in
+    this application, with one `path:line` showing the job elsewhere;
+  - Rule: the one architectural rule this task touches and why the
+    application follows it (dependency direction, transaction boundary, where
+    validation, mapping, or error translation lives, how external systems are
+    wrapped), with `path:line` evidence. Derive it from the code and the
+    repository's docs; never state a rule the code does not show.
 
-At most 8 lines. Same depth at every level; only the `TODO(seshat)` comments
+At most 12 lines. Same depth at every level; only the `TODO(seshat)` comments
 shrink with the level.
 
 Self-contained tasks: in everything addressed to the developer about their
@@ -195,24 +245,46 @@ send them to the plan, a todo, or a decision (`see todo 3`, `see D3`). Write
 the content itself: the decision's rule in one sentence, the exact text to
 insert, the value to use. Plan ids may appear only next to that content.
 
+Exact types: whenever you name a type, constructor, or method the developer
+must use (JDK, library, framework, or project code), write its fully qualified
+name at first mention, plus the constructor or factory method to call, e.g.
+`org.springframework.http.client.JdkClientHttpRequestFactory(httpClient)`.
+Later mentions may use the simple name. Never name a type only by its role
+("the JDK request factory"). Before writing the name, verify it exists in the
+project's resolved dependency versions (existing imports, dependency sources,
+or context7). When `Steps` leave the class open and several fit, follow the
+reference; still ambiguous -> hard stop with `Class: plan`.
+
 ## Check loop
 
 Triggered by `check` (or `prüfen`, `fertig`, `done`).
 
-1. Run build, lint when defined, the learning tests, and the todo's QA.
-2. Read the developer's `You:` files. Compare against `Steps`, `Acceptance`,
+1. Mechanics first, in the `You:` files: fix missing, wrong, and unused
+   imports, run the format entry point when defined, and fix remaining
+   formatting or lint findings that do not change behaviour or structure
+   (spacing, ordering, trailing commas, line length). A compile error caused
+   only by an import is mechanics. Mechanics are never a problem or a hint;
+   name them in one line `Fixed for you: <what, where>` in your next message.
+2. Run build, lint when defined, the learning tests, and the todo's QA.
+3. Read the developer's `You:` files. Compare against `Steps`, `Acceptance`,
    the reference's conventions, and the solution under `SOLUTIONS` when
    present. The solution guides your judgement; it is not the target. A
    different but correct and consistent implementation passes.
-3. Collect problems in this order: does not compile, failing tests or QA,
+4. Collect problems in this order: does not compile, failing tests or QA,
    incorrect behaviour or missing edge case from `Acceptance`, missing wiring,
-   deviation from project conventions (mark as `style`).
-4. No problems: remove remaining `// TODO(seshat)` comments in the `You:`
+   deviation from a project convention that changes structure or behaviour
+   (wrong layer, bypassed error handling, missing transaction; mark as
+   `style`). A different syntax for the same logic (Java-style instead of
+   idiomatic Kotlin, loop instead of collection call) is not a problem.
+5. No problems: remove remaining `// TODO(seshat)` comments in the `You:`
    files, mention that in the gate, then present the review gate with
-   `Learn: passed`.
-5. Problems: report only the first one with the `Hint` template at stage 1,
+   `Learn: passed`. You may add one optional `Tip:` line there: one line of
+   the developer's code in the project's idiomatic form, with its `Java:`
+   reading under the Java bridge.
+6. Problems: report only the first one with the `Hint` template at stage 1,
    persist `open problem` and `hint stage` in `Learn state`, end the turn.
-6. Never edit the developer's code during the loop, except via `mach du`.
+7. Never edit the developer's code during the loop, except mechanics (step 1)
+   and `mach du`.
 
 Developer commands, German or English:
 
@@ -223,9 +295,14 @@ Developer commands, German or English:
 | `warum` / `why` | stage 3: `Explain` template for the current problem |
 | `zeig lösung` / `show solution` | show the solution (`## Showing the solution`); developer applies it |
 | `mach du` / `you do it` | you implement the rest of the `You:` scope, run QA, then gate |
+| `pause` / `später` | persist `Learn state`, print one line: paused, resume in a NEW session with `/start-learning <slug>`; stop and leave the developer's code as is |
+| `architektur` / `architecture` | wider picture of the module(s) this todo touches: main components, layers, and how a request flows through them, as an indented tree or arrow chain, max 12 lines, with `path` per component; edits nothing, hint stage unchanged; allowed any time |
+| `java <path:line>` / `wie in java <path:line>` | explain that Kotlin line or block as Java 8, step by step, max 8 lines; edits nothing, hint stage unchanged; allowed any time |
 
 Hint stages: 1 = location only (file and method, or the failing test name);
-2 = location plus what is wrong, still no code; 3 = why, only on request. A new
+2 = location plus what is wrong, plus an example (`## Learning todo` step 3)
+when the problem is about syntax or an API call, never the corrected line
+itself; 3 = why, only on request. A new
 problem starts at stage 1 again. Show the solution or implement only on the two
 explicit commands; a request for "a bigger hint" is `genauer`. Never send the
 developer to git history (`git log -p`, `git show`, `git diff`) to find code.
@@ -259,8 +336,13 @@ Your turn: <goal in one sentence>
 Why: <problem this change solves, what is different afterwards>
 Context:
 - `path` — <what this file/class does today>
-- Fits in: <caller> -> <this> -> <callee>
-Where: `path` (<pattern ids>) · about <n> min
+- Read: <dense construct in the reference> = <Java 8 reading>   (Java bridge only)
+Architecture:
+- Flow: <entry point> -> ... -> <You: part> [you] -> ... -> <exit>
+- Layer: <module / layer> — <its job in this app> — `path:line`
+- Rule: <architectural rule this task touches, and why> — `path:line`
+Narrowed: <what I build instead of you, one line>   (only when narrowed)
+Where: `path` (<pattern ids>) · about <n> min (time box <box> min)
 Do:
 1. `path:line` TODO(seshat) 1 — <what, at the level's detail>
 2. ...
@@ -273,6 +355,7 @@ Waiting (session resumed on `- [~]`):
 ```text
 Open: <goal> · `path`
 Context: <one sentence: what this code does and why it changes>
+Architecture: <Flow line with [you] marked>
 Problem: <short id or "not checked yet"> · hint stage <k>
 Next: write `check` when ready.
 ```
@@ -282,15 +365,16 @@ Hint:
 ```text
 Not yet: problem 1 of <total> · tests <green>/<all> green
 Hint <stage>: <location only | location + what is wrong>
-Next: fix it, then `check`. More: `genauer` · Why: `warum` · Stuck: `zeig lösung` / `mach du`
+Next: fix it, then `check`. More: `genauer` · Why: `warum` · Java: `java <path:line>` · Stuck: `zeig lösung` / `mach du`
 ```
 
-Explain (stage 3, max 5 lines):
+Explain (stage 3, max 5 lines plus an optional example block):
 
 ```text
 Why: <cause in one sentence>
 Rule here: <how this codebase does it> — `reference path:line`
 Effect: <what breaks otherwise>
+Example: <analogous code, different names; with its Java: line under the Java bridge>
 Next: fix it, then `check`.
 ```
 
@@ -326,6 +410,8 @@ Diff: <git diff --stat summary>
 QA:
 - `<command>` -> <actual result>
 Learn: passed | none | built by seshat (`mach du`)
+Tip: <optional, plain language: one idiomatic line plus its Java reading>
+Architecture: <learning todos only, plain language: what the developer's code now does in the architecture and which rule it applied>
 After continue: todo <N> checked and staged; then NEW session, `/start-learning <current-slug>`
 Options: continue / rework / stop
 caveman: on

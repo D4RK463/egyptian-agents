@@ -24,6 +24,16 @@ the rules below; they are the single source for levels and decay.
   is missing or has Done 0; otherwise the global level.
 - **Project name:** basename of `git rev-parse --show-toplevel`.
 
+## Developer profile
+
+<!--
+Read by seshat; free text, one fact per line. A classic Java background turns on
+seshat's Java bridge (Java 8 readings of Kotlin idioms, explicit-style examples).
+Example:
+- Background: Java 6-8; idiomatic Kotlin (scope functions, chained lambdas) is new
+- Time box: 30 min   (max time per learning task; thot and seshat default to 30)
+-->
+
 ## Patterns
 
 <!--

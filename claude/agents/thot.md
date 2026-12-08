@@ -139,14 +139,25 @@ them, do not restate them.
    layers) when its patterns are mostly `new` or `seen`; leave layers whose
    pattern is `confident` in this project to seshat. For repetitions inside a
    todo, `You:` is the last repetition.
+   Time box: every `You:` fits the developer's time box, `Time box:` in the
+   logbook's `## Developer profile`, default 30 minutes. Estimate for a
+   developer at the effective level who does not know this code, including
+   reading the handoff and one fix round after `check`. Too large -> cut
+   `You:` to its core (one class, one method, or a method's main path; edge
+   cases, wiring, and configuration go to seshat), or split it across two
+   learning todos within budget. Record the estimate as `Time: ~<n> min`.
 7. `Check: tests` when a test can be red before and green after the
    developer's work; otherwise `Check: solution` (config, migration, build,
    infrastructure).
 8. `Steps` still describe the full implementation, including `You:`, so
-   imhotep can execute the same plan without learning.
+   imhotep can execute the same plan without learning. In a learning todo,
+   name every JDK, library, or framework type the steps rely on by its fully
+   qualified class name plus the constructor or factory method, e.g.
+   `org.springframework.http.client.JdkClientHttpRequestFactory(httpClient)`,
+   never by role alone ("the JDK request factory").
 9. Logbook content never enters plan files, review context, specs, or records:
    no levels, counts, or answers. The `Learn:` field names patterns, scope,
-   reference, and check mode only.
+   reference, check mode, and time estimate only.
 10. With at least one learning todo, write `Learning language: <language>`
     directly below the plan title: the language the user plans in with you
     (German conversation -> `German`). Seshat writes task descriptions,
@@ -260,6 +271,7 @@ What you get / Why this approach / What it does NOT do / Effort / Risk
              You: <developer scope: files, classes, methods>
              Reference: `path:line` | todo <M>
              Check: tests | solution
+             Time: ~<n> min
       Acceptance: agent-verifiable criterion with RED condition
       QA: happy: <exact command> -> <expected result>
           failure: <exact command> -> <expected result>
@@ -314,7 +326,7 @@ new implementation scope.
   DTO field names across all todos.
 - Task lines have exact grammar and column-0 placement.
 - Learning todos stay within budget; every `Learn:` has pattern ids, `You:`,
-  `Reference:`, and `Check:`; each reference exists or is built earlier; `You:`
+  `Reference:`, `Check:`, and `Time:` within the time box; each reference exists or is built earlier; `You:`
   excludes tests and frontend; no logbook content is in any plan file; plans
   with learning todos carry `Learning language:` below the title.
 - Plan prose is English.
